@@ -1,0 +1,493 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareerAI - Resume Analyzer</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f4f7fc;
+    color: #1e293b;
+}
+
+header {
+    background: #172554;
+    color: white;
+    padding: 20px 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+}
+
+.logo span {
+    color: #60a5fa;
+}
+
+nav button {
+    background: transparent;
+    border: none;
+    color: white;
+    padding: 10px 13px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+nav button:hover {
+    background: #2563eb;
+    border-radius: 6px;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+.screen {
+    display: none;
+}
+
+.screen.active {
+    display: block;
+}
+
+h1 {
+    font-size: 30px;
+    margin-bottom: 12px;
+    color: #172554;
+}
+
+.subtitle {
+    color: #64748b;
+    margin-bottom: 25px;
+    line-height: 1.6;
+}
+
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+}
+
+.upload-box {
+    border: 2px dashed #93c5fd;
+    background: #eff6ff;
+    border-radius: 10px;
+    padding: 35px 20px;
+    text-align: center;
+    margin: 20px 0;
+}
+
+.upload-icon {
+    font-size: 42px;
+    margin-bottom: 12px;
+}
+
+input[type="file"] {
+    margin-top: 18px;
+    max-width: 100%;
+}
+
+.primary-btn {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 7px;
+    cursor: pointer;
+    margin-top: 12px;
+    font-size: 15px;
+}
+
+.primary-btn:hover {
+    background: #1d4ed8;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin: 25px 0;
+}
+
+.stat-card {
+    background: white;
+    padding: 22px;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+}
+
+.stat-card h2 {
+    color: #2563eb;
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.stat-card p {
+    color: #64748b;
+}
+
+.progress {
+    background: #e2e8f0;
+    height: 10px;
+    border-radius: 10px;
+    margin: 12px 0;
+    overflow: hidden;
+}
+
+.progress div {
+    background: #2563eb;
+    height: 100%;
+    border-radius: 10px;
+}
+
+.tag {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 8px 12px;
+    margin: 5px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+.tag.green {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.tag.orange {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+ul {
+    padding-left: 20px;
+    line-height: 2;
+    color: #475569;
+}
+
+.role {
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 18px;
+    margin: 12px 0;
+}
+
+.role h3 {
+    color: #1e40af;
+    margin-bottom: 8px;
+}
+
+footer {
+    text-align: center;
+    color: #64748b;
+    padding: 25px;
+    margin-top: 30px;
+}
+
+@media (max-width: 650px) {
+    header {
+        padding: 18px;
+    }
+
+    nav button {
+        padding: 8px;
+    }
+
+    .stats, .columns {
+        grid-template-columns: 1fr;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">Career<span>AI</span></div>
+
+    <nav>
+        <button onclick="showScreen('home')">Home</button>
+        <button onclick="showScreen('analysis')">Resume Analysis</button>
+        <button onclick="showScreen('career')">Career Guidance</button>
+    </nav>
+</header>
+
+<main class="container">
+
+    <section id="home" class="screen active">
+
+        <h1>Welcome to CareerAI</h1>
+
+        <p class="subtitle">
+            Your personal AI-powered resume analyzer and career guidance assistant.
+            Understand your strengths, improve your resume and explore suitable career opportunities.
+        </p>
+
+        <div class="card">
+            <h2>Upload Your Resume</h2>
+
+            <p class="subtitle">
+                Upload your resume in PDF format to explore a sample resume analysis.
+            </p>
+
+            <div class="upload-box">
+                <div class="upload-icon">📄</div>
+                <h3>Select Your Resume</h3>
+                <p>Choose a PDF file from your device.</p>
+
+                <input type="file" id="resumeFile" accept=".pdf">
+
+                <p id="fileName"></p>
+
+                <button class="primary-btn" onclick="analyzeResume()">
+                    Analyze Resume
+                </button>
+            </div>
+
+            <p style="color:#64748b;font-size:13px;">
+                Demo only: this prototype displays sample analysis information.
+                It does not read or analyse the uploaded file.
+            </p>
+        </div>
+
+        <div class="card">
+            <h2>What CareerAI Offers</h2>
+            <div class="columns">
+                <div>
+                    <h3>📊 Resume Analysis</h3>
+                    <p class="subtitle">Understand your resume score and key strengths.</p>
+                </div>
+                <div>
+                    <h3>🎯 Career Guidance</h3>
+                    <p class="subtitle">Explore career roles and identify skills to improve.</p>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <section id="analysis" class="screen">
+
+        <h1>Resume Analysis Dashboard</h1>
+
+        <p class="subtitle">
+            Here is a sample analysis dashboard for a student resume.
+        </p>
+
+        <div class="stats">
+
+            <div class="stat-card">
+                <h2>78/100</h2>
+                <p>Overall Resume Score</p>
+            </div>
+
+            <div class="stat-card">
+                <h2>6</h2>
+                <p>Identified Skills</p>
+            </div>
+
+            <div class="stat-card">
+                <h2>3</h2>
+                <p>Suggested Career Roles</p>
+            </div>
+
+        </div>
+
+        <div class="card">
+            <h2>Resume Score Breakdown</h2>
+
+            <p>Technical Skills – 80%</p>
+            <div class="progress"><div style="width:80%"></div></div>
+
+            <p>Projects – 85%</p>
+            <div class="progress"><div style="width:85%"></div></div>
+
+            <p>Education – 90%</p>
+            <div class="progress"><div style="width:90%"></div></div>
+
+            <p>Experience – 60%</p>
+            <div class="progress"><div style="width:60%"></div></div>
+
+            <p>Resume Structure – 75%</p>
+            <div class="progress"><div style="width:75%"></div></div>
+        </div>
+
+        <div class="columns">
+
+            <div class="card">
+                <h2>Strengths</h2>
+                <ul>
+                    <li>Good academic background</li>
+                    <li>Project experience</li>
+                    <li>Basic programming knowledge</li>
+                    <li>Problem-solving ability</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h2>Areas to Improve</h2>
+                <ul>
+                    <li>Improve practical experience</li>
+                    <li>Add relevant certifications</li>
+                    <li>Improve technical skills</li>
+                    <li>Include measurable project outcomes</li>
+                </ul>
+            </div>
+
+        </div>
+
+        <div class="card">
+            <h2>Identified Skills</h2>
+            <span class="tag">Python</span>
+            <span class="tag">SQL</span>
+            <span class="tag">HTML</span>
+            <span class="tag">Communication</span>
+            <span class="tag">Problem Solving</span>
+            <span class="tag">Data Analysis</span>
+        </div>
+
+    </section>
+
+    <section id="career" class="screen">
+
+        <h1>Career Guidance</h1>
+
+        <p class="subtitle">
+            Explore suggested career paths and the skills you can develop.
+        </p>
+
+        <div class="card">
+            <h2>Recommended Career Roles</h2>
+
+            <div class="role">
+                <h3>1. Data Analyst</h3>
+                <p>Suitable for students interested in working with data and reports.</p>
+                <span class="tag green">Suggested role</span>
+            </div>
+
+            <div class="role">
+                <h3>2. Business Analyst</h3>
+                <p>Suitable for students interested in business problems and solutions.</p>
+                <span class="tag green">Suggested role</span>
+            </div>
+
+            <div class="role">
+                <h3>3. Junior Python Developer</h3>
+                <p>Suitable for students interested in programming and application development.</p>
+                <span class="tag green">Suggested role</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Skill Gap Analysis</h2>
+            <p class="subtitle">
+                Skills that could be developed to improve career readiness.
+            </p>
+
+            <span class="tag orange">Advanced SQL</span>
+            <span class="tag orange">Power BI</span>
+            <span class="tag orange">Communication</span>
+            <span class="tag orange">Real-time Projects</span>
+        </div>
+
+        <div class="card">
+            <h2>Suggested Learning Roadmap</h2>
+
+            <ul>
+                <li><b>Week 1:</b> Strengthen fundamental technical skills.</li>
+                <li><b>Week 2:</b> Practise SQL and data handling.</li>
+                <li><b>Week 3:</b> Create a practical project.</li>
+                <li><b>Week 4:</b> Improve resume and interview preparation.</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>Resume Improvement Suggestions</h2>
+            <ul>
+                <li>Use clear headings and consistent formatting.</li>
+                <li>Highlight relevant academic projects.</li>
+                <li>Add skills that you can demonstrate.</li>
+                <li>Include certifications and achievements.</li>
+            </ul>
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+    CareerAI – AI Resume Analyzer & Career Guidance<br>
+    Student Prototype | Demo Version
+</footer>
+
+<script>
+
+function showScreen(screenId) {
+    document.querySelectorAll(".screen").forEach(function(screen) {
+        screen.classList.remove("active");
+    });
+
+    document.getElementById(screenId).classList.add("active");
+    window.scrollTo(0, 0);
+}
+
+document.getElementById("resumeFile").addEventListener("change", function() {
+    const file = this.files[0];
+
+    if (file) {
+        document.getElementById("fileName").textContent =
+            "Selected file: " + file.name;
+    }
+});
+
+function analyzeResume() {
+    const file = document.getElementById("resumeFile").files[0];
+
+    if (!file) {
+        alert("Please select a PDF resume first.");
+        return;
+    }
+
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+        alert("Please select a PDF file.");
+        return;
+    }
+
+    alert("Demo analysis loaded. Sample information will be displayed.");
+    showScreen("analysis");
+}
+
+</script>
+
+</body>
+</html>
