@@ -137,14 +137,43 @@
         </section>
 
         <section id="career-guidance" class="section surface-panel" aria-labelledby="guidance-heading">
-            <h2 id="guidance-heading">Career Guidance</h2>
-            <p>
-                This section will display suggested career roles, skill gap analysis, and
-                a structured learning roadmap based on your analyzed resume.
-            </p>
-            <p class="hint" role="status">
-                Status: Planned for later development tasks. Career recommendations are not active on this page yet.
-            </p>
+            <div class="dashboard-header">
+                <p class="preview-label">Sample Preview Data</p>
+                <h2 id="guidance-heading">Career Guidance</h2>
+                <p id="careerGuidanceNotice" class="preview-notice" role="status"></p>
+            </div>
+
+            <div class="dashboard-block">
+                <h3>Recommended Career Roles (Sample)</h3>
+                <p class="hint">
+                    Example roles matched to the sample resume skills shown in the analysis preview.
+                </p>
+                <ul id="careerRolesList" class="role-list"></ul>
+            </div>
+
+            <div class="dashboard-block">
+                <h3>Skill Gap Analysis (Sample)</h3>
+                <p class="hint">
+                    Example skills that could be strengthened to improve readiness for these roles.
+                </p>
+                <dl id="skillGapsList" class="feature-list"></dl>
+            </div>
+
+            <div class="dashboard-block">
+                <h3>Suggested Learning Roadmap (Sample)</h3>
+                <p class="hint">
+                    Example step-by-step sequence to build the skills listed above.
+                </p>
+                <ol id="learningRoadmapList" class="roadmap-list"></ol>
+            </div>
+
+            <div class="dashboard-block">
+                <h3>Resume Improvement Suggestions (Sample)</h3>
+                <ul id="resumeTipsList" class="bullet-list"></ul>
+                <p class="hint">
+                    Include only skills, projects, and qualifications that you have genuinely completed and can explain.
+                </p>
+            </div>
         </section>
 
         <aside class="notice" aria-label="Important notice">

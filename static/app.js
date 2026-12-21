@@ -14,6 +14,12 @@ const strengthsList = document.getElementById("strengthsList");
 const improvementsList = document.getElementById("improvementsList");
 const identifiedSkillsList = document.getElementById("identifiedSkillsList");
 
+const careerGuidanceNotice = document.getElementById("careerGuidanceNotice");
+const careerRolesList = document.getElementById("careerRolesList");
+const skillGapsList = document.getElementById("skillGapsList");
+const learningRoadmapList = document.getElementById("learningRoadmapList");
+const resumeTipsList = document.getElementById("resumeTipsList");
+
 const SAMPLE_ANALYSIS = {
     overallScore: 78,
     maxScore: 100,
@@ -43,6 +49,68 @@ const SAMPLE_ANALYSIS = {
         "Communication",
         "Problem Solving",
         "Data Analysis"
+    ]
+};
+
+const SAMPLE_CAREER_GUIDANCE = {
+    roles: [
+        {
+            title: "Data Analyst",
+            description: "Works with datasets, queries, and reports to answer practical questions.",
+            matchedSkills: ["Python", "SQL", "Data Analysis"]
+        },
+        {
+            title: "Business Analyst",
+            description: "Connects business needs with data-backed findings and clear recommendations.",
+            matchedSkills: ["SQL", "Communication", "Problem Solving"]
+        },
+        {
+            title: "Junior Python Developer",
+            description: "Builds and maintains beginner-friendly scripts, APIs, and web features.",
+            matchedSkills: ["Python", "HTML", "Problem Solving"]
+        }
+    ],
+    skillGaps: [
+        {
+            skill: "Advanced SQL",
+            detail: "Practice joins, grouping, subqueries, and window functions to handle larger datasets."
+        },
+        {
+            skill: "Power BI",
+            detail: "Learn to turn structured data into clear charts and simple dashboards."
+        },
+        {
+            skill: "Communication",
+            detail: "Practice writing concise project summaries and explaining technical results clearly."
+        },
+        {
+            skill: "Real-world Projects",
+            detail: "Build complete end-to-end projects with documented steps and measurable outcomes."
+        }
+    ],
+    roadmap: [
+        {
+            step: "Week 1",
+            activity: "Review core Python, SQL fundamentals, and problem-solving basics."
+        },
+        {
+            step: "Week 2",
+            activity: "Practice intermediate and advanced SQL queries on sample datasets."
+        },
+        {
+            step: "Week 3",
+            activity: "Build one practical project with clean documentation and a simple dashboard or report."
+        },
+        {
+            step: "Week 4",
+            activity: "Update your resume with verified outcomes and practice explaining your project work."
+        }
+    ],
+    resumeTips: [
+        "Use clear section headings and consistent formatting throughout the resume.",
+        "Highlight relevant academic and personal projects with your specific contributions.",
+        "List only skills and tools that you can accurately demonstrate.",
+        "Add completed certifications and verifiable achievements where relevant."
     ]
 };
 
@@ -145,6 +213,97 @@ function renderAnalysis(analysis, fileName) {
     }
 }
 
+function updateCareerGuidanceNotice(fileName) {
+    if (!careerGuidanceNotice) {
+        return;
+    }
+
+    const baseMessage =
+        "These recommendations are example figures based on sample resume skills, not actual AI analysis. Career suggestions are for guidance only and do not guarantee employment.";
+
+    careerGuidanceNotice.textContent = fileName
+        ? `SAMPLE PREVIEW DATA for "${fileName}". ${baseMessage}`
+        : `SAMPLE PREVIEW DATA. ${baseMessage}`;
+}
+
+function renderCareerRoles(roles) {
+    careerRolesList.replaceChildren();
+
+    for (const role of roles) {
+        const listItem = document.createElement("li");
+        listItem.className = "role-item";
+
+        const title = document.createElement("h4");
+        title.className = "role-title";
+        title.textContent = role.title;
+
+        const description = document.createElement("p");
+        description.className = "role-description";
+        description.textContent = role.description;
+
+        const matchedSkills = document.createElement("p");
+        matchedSkills.className = "role-skills";
+        matchedSkills.textContent = `Matched sample skills: ${role.matchedSkills.join(", ")}`;
+
+        listItem.appendChild(title);
+        listItem.appendChild(description);
+        listItem.appendChild(matchedSkills);
+        careerRolesList.appendChild(listItem);
+    }
+}
+
+function renderSkillGaps(skillGaps) {
+    skillGapsList.replaceChildren();
+
+    for (const gap of skillGaps) {
+        const row = document.createElement("div");
+        row.className = "feature-item";
+
+        const term = document.createElement("dt");
+        term.textContent = gap.skill;
+
+        const detail = document.createElement("dd");
+        detail.textContent = gap.detail;
+
+        row.appendChild(term);
+        row.appendChild(detail);
+        skillGapsList.appendChild(row);
+    }
+}
+
+function renderLearningRoadmap(roadmap) {
+    learningRoadmapList.replaceChildren();
+
+    for (const item of roadmap) {
+        const listItem = document.createElement("li");
+        listItem.className = "roadmap-item";
+
+        const stepLabel = document.createElement("span");
+        stepLabel.className = "roadmap-step-label";
+        stepLabel.textContent = `${item.step}: `;
+
+        const activityText = document.createTextNode(item.activity);
+
+        listItem.appendChild(stepLabel);
+        listItem.appendChild(activityText);
+        learningRoadmapList.appendChild(listItem);
+    }
+}
+
+function renderCareerGuidance(guidance, fileName) {
+    if (!careerGuidanceNotice || !careerRolesList || !skillGapsList || !learningRoadmapList || !resumeTipsList) {
+        return;
+    }
+
+    updateCareerGuidanceNotice(fileName);
+    renderCareerRoles(guidance.roles);
+    renderSkillGaps(guidance.skillGaps);
+    renderLearningRoadmap(guidance.roadmap);
+    renderListItems(resumeTipsList, guidance.resumeTips);
+}
+
+renderCareerGuidance(SAMPLE_CAREER_GUIDANCE);
+
 if (resumeUploadForm && resumeFileInput) {
     resumeFileInput.addEventListener("change", () => {
         const file = resumeFileInput.files[0];
@@ -152,6 +311,7 @@ if (resumeUploadForm && resumeFileInput) {
         clearValidationError();
         clearMessage(uploadStatus);
         hideAnalysisDashboard();
+        updateCareerGuidanceNotice();
 
         if (!file) {
             clearMessage(selectedFileName);
@@ -173,6 +333,7 @@ if (resumeUploadForm && resumeFileInput) {
         clearValidationError();
         clearMessage(uploadStatus);
         hideAnalysisDashboard();
+        updateCareerGuidanceNotice();
 
         if (!file) {
             showValidationError("Please select a PDF resume before clicking Analyze Resume.");
@@ -191,5 +352,6 @@ if (resumeUploadForm && resumeFileInput) {
             `Showing SAMPLE PREVIEW DATA below for "${file.name}". Server upload and actual AI analysis are not connected yet.`
         );
         renderAnalysis(SAMPLE_ANALYSIS, file.name);
+        updateCareerGuidanceNotice(file.name);
     });
 }
