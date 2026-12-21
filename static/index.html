@@ -3,28 +3,100 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CareerAI - Resume Analyzer</title>
+    <title>CareerAI - Resume Analyzer and Career Guidance</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <header>
-        <h1>CareerAI</h1>
-        <p>AI Resume Analyzer and Career Guidance</p>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="site-title" href="#home">CareerAI</a>
+            <nav aria-label="Main navigation">
+                <ul class="nav-list">
+                    <li><a href="#home" aria-current="page">Home</a></li>
+                    <li><a href="#resume-analysis">Resume Upload / Analysis</a></li>
+                    <li><a href="#career-guidance">Career Guidance</a></li>
+                </ul>
+            </nav>
+        </div>
     </header>
 
-    <main>
-        <section class="container">
-            <h2>Analyze Your Resume</h2>
-            <p>Paste your resume text below to get started.</p>
-
-            <textarea id="resumeText" placeholder="Paste your resume here..."></textarea>
-
-            <button id="analyzeBtn">Analyze Resume</button>
-
-            <div id="result"></div>
+    <main id="main-content" class="container">
+        <section id="home" class="section" aria-labelledby="home-heading">
+            <h1 id="home-heading">CareerAI Resume Analyzer and Career Guidance</h1>
+            <p>
+                CareerAI helps college students, fresh graduates, and job seekers review
+                their resumes against industry expectations. It is designed to highlight
+                your existing strengths, point out missing skills, and suggest practical
+                next steps for your career preparation.
+            </p>
+            <p class="hint">
+                Start by reviewing the planned sections below. Resume upload and analysis
+                will be added in the upcoming development step.
+            </p>
+            <a class="primary-button" href="#resume-analysis">Go to Resume Upload / Analysis</a>
         </section>
+
+        <section class="section" aria-labelledby="overview-heading">
+            <h2 id="overview-heading">What CareerAI Will Help You Do</h2>
+            <dl class="feature-list">
+                <div class="feature-item">
+                    <dt>Resume Score and Breakdown</dt>
+                    <dd>Understand how your resume is structured and see clear strengths and areas for improvement.</dd>
+                </div>
+                <div class="feature-item">
+                    <dt>Skill Gap Analysis</dt>
+                    <dd>Identify weaker or missing skills based only on the details present in your resume.</dd>
+                </div>
+                <div class="feature-item">
+                    <dt>Career Role Recommendations</dt>
+                    <dd>Explore suitable entry-level roles matched to your current qualifications, each with a short explanation.</dd>
+                </div>
+                <div class="feature-item">
+                    <dt>Learning Roadmap</dt>
+                    <dd>Follow a step-by-step sequence of learning activities to build the skills you want to strengthen.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="resume-analysis" class="section surface-panel" aria-labelledby="resume-heading">
+            <h2 id="resume-heading">Resume Upload / Analysis</h2>
+            <p>
+                This section will let you upload a PDF resume and view an overall score,
+                score breakdown, strengths, and resume improvement suggestions.
+            </p>
+            <p class="hint" role="status">
+                Status: Planned for the next development tasks. Upload and analysis are not active on this page yet.
+            </p>
+        </section>
+
+        <section id="career-guidance" class="section surface-panel" aria-labelledby="guidance-heading">
+            <h2 id="guidance-heading">Career Guidance</h2>
+            <p>
+                This section will display suggested career roles, skill gap analysis, and
+                a structured learning roadmap based on your analyzed resume.
+            </p>
+            <p class="hint" role="status">
+                Status: Planned for later development tasks. Career recommendations are not active on this page yet.
+            </p>
+        </section>
+
+        <aside class="notice" aria-label="Important notice">
+            <h2>Important Note</h2>
+            <p>
+                CareerAI provides informational guidance based on the details in your resume.
+                Suggestions do not guarantee employment, and recommendations are meant to
+                support accurate representation of your skills, projects, and qualifications.
+            </p>
+        </aside>
     </main>
 
-    <script src="app.js"></script>
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <p>CareerAI &mdash; AI Resume Analyzer and Career Guidance</p>
+            <p class="hint">Built for students, fresh graduates, and job seekers.</p>
+        </div>
+    </footer>
 </body>
 </html>
