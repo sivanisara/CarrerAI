@@ -88,6 +88,54 @@
             </form>
         </section>
 
+        <section id="analysis-dashboard" class="section surface-panel" aria-labelledby="dashboard-heading" hidden>
+            <div class="dashboard-header">
+                <p class="preview-label">Sample Preview Data</p>
+                <h2 id="dashboard-heading" tabindex="-1">Resume Analysis Dashboard</h2>
+                <p id="dashboardNotice" class="preview-notice" role="status"></p>
+            </div>
+
+            <div class="score-summary">
+                <div class="score-primary">
+                    <span class="score-label">Overall Resume Score (Sample)</span>
+                    <strong id="overallScore" class="score-value"></strong>
+                </div>
+                <div class="score-meta">
+                    <span class="score-label">Identified Skills (Sample)</span>
+                    <strong id="skillCount" class="score-meta-value"></strong>
+                </div>
+            </div>
+            <p class="hint">
+                This sample score summarizes five example resume categories: Technical Skills,
+                Projects, Education, Experience, and Resume Structure.
+            </p>
+
+            <div class="dashboard-block">
+                <h3>Score Breakdown (Sample)</h3>
+                <ul id="scoreBreakdownList" class="breakdown-list"></ul>
+            </div>
+
+            <div class="analysis-columns">
+                <div class="dashboard-block">
+                    <h3>Strengths (Sample)</h3>
+                    <ul id="strengthsList" class="bullet-list"></ul>
+                </div>
+
+                <div class="dashboard-block">
+                    <h3>Areas to Improve (Sample)</h3>
+                    <ul id="improvementsList" class="bullet-list"></ul>
+                    <p class="hint">
+                        Only add skills, projects, and qualifications that you can accurately demonstrate.
+                    </p>
+                </div>
+            </div>
+
+            <div class="dashboard-block">
+                <h3>Identified Skills (Sample)</h3>
+                <ul id="identifiedSkillsList" class="skill-list"></ul>
+            </div>
+        </section>
+
         <section id="career-guidance" class="section surface-panel" aria-labelledby="guidance-heading">
             <h2 id="guidance-heading">Career Guidance</h2>
             <p>
