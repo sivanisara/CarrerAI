@@ -124,6 +124,26 @@ function clearMessage(element) {
     element.hidden = true;
 }
 
+async function api(path, options = {}) {
+    const response = await fetch(path, options);
+    let data = null;
+
+    try {
+        data = await response.json();
+    } catch {
+        data = null;
+    }
+
+    if (!response.ok) {
+        const errorMessage = data && data.detail
+            ? data.detail
+            : `Request failed with status ${response.status}.`;
+        throw new Error(errorMessage);
+    }
+
+    return data;
+}
+
 function isPdfFile(file) {
     const hasPdfExtension = file.name.toLowerCase().endsWith(".pdf");
     const hasValidMimeType = !file.type || file.type === "application/pdf";
@@ -325,10 +345,11 @@ if (resumeUploadForm && resumeFileInput) {
         }
     });
 
-    resumeUploadForm.addEventListener("submit", (event) => {
+    resumeUploadForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
         const file = resumeFileInput.files[0];
+        const submitButton = resumeUploadForm.querySelector('button[type="submit"]');
 
         clearValidationError();
         clearMessage(uploadStatus);
@@ -347,11 +368,34 @@ if (resumeUploadForm && resumeFileInput) {
             return;
         }
 
-        showMessage(
-            uploadStatus,
-            `Showing SAMPLE PREVIEW DATA below for "${file.name}". Server upload and actual AI analysis are not connected yet.`
-        );
-        renderAnalysis(SAMPLE_ANALYSIS, file.name);
-        updateCareerGuidanceNotice(file.name);
+        const formData = new FormData();
+        formData.append("resume", file);
+
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+        showMessage(uploadStatus, "Uploading resume...");
+
+        try {
+            const result = await api("/api/resume/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            showMessage(
+                uploadStatus,
+                `Uploaded "${result.filename}" (Resume ID: ${result.resume_id}). Showing SAMPLE PREVIEW DATA below — actual AI analysis is not connected yet.`
+            );
+            renderAnalysis(SAMPLE_ANALYSIS, result.filename);
+            updateCareerGuidanceNotice(result.filename);
+        } catch (error) {
+            clearMessage(uploadStatus);
+            showValidationError(error.message || "Could not upload resume. Please try again.");
+            resumeFileInput.focus();
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
+        }
     });
 }
