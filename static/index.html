@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CareerAI - Resume Analyzer and Career Guidance</title>
     <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -35,7 +36,7 @@
                 Start by reviewing the planned sections below. Resume upload and analysis
                 will be added in the upcoming development step.
             </p>
-            <a class="primary-button" href="#resume-analysis">Go to Resume Upload / Analysis</a>
+            <a class="secondary-link" href="#resume-analysis">Go to Resume Upload / Analysis</a>
         </section>
 
         <section class="section" aria-labelledby="overview-heading">
@@ -63,12 +64,28 @@
         <section id="resume-analysis" class="section surface-panel" aria-labelledby="resume-heading">
             <h2 id="resume-heading">Resume Upload / Analysis</h2>
             <p>
-                This section will let you upload a PDF resume and view an overall score,
-                score breakdown, strengths, and resume improvement suggestions.
+                Select your resume in PDF format to prepare it for analysis.
             </p>
-            <p class="hint" role="status">
-                Status: Planned for the next development tasks. Upload and analysis are not active on this page yet.
-            </p>
+            <form id="resumeUploadForm" novalidate>
+                <div class="form-field">
+                    <label for="resumeFile">Select Resume (PDF)</label>
+                    <input
+                        type="file"
+                        id="resumeFile"
+                        name="resume"
+                        accept=".pdf,application/pdf"
+                        aria-describedby="resumeFileHint resumeFileError"
+                    >
+                    <p id="resumeFileHint" class="hint">Only PDF files (.pdf) are supported.</p>
+                </div>
+
+                <p id="selectedFileName" class="file-status" role="status" hidden></p>
+                <p id="resumeFileError" class="error-message" role="alert" hidden></p>
+
+                <button type="submit" class="primary-button">Analyze Resume</button>
+
+                <p id="uploadStatus" class="hint upload-status" role="status" hidden></p>
+            </form>
         </section>
 
         <section id="career-guidance" class="section surface-panel" aria-labelledby="guidance-heading">

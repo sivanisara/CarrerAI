@@ -1,39 +1,77 @@
-const analyzeBtn = document.getElementById("analyzeBtn");
-const resumeText = document.getElementById("resumeText");
-const result = document.getElementById("result");
+const resumeUploadForm = document.getElementById("resumeUploadForm");
+const resumeFileInput = document.getElementById("resumeFile");
+const selectedFileName = document.getElementById("selectedFileName");
+const resumeFileError = document.getElementById("resumeFileError");
+const uploadStatus = document.getElementById("uploadStatus");
 
-analyzeBtn.addEventListener("click", async () => {
-    const text = resumeText.value.trim();
+function showMessage(element, message) {
+    element.textContent = message;
+    element.hidden = false;
+}
 
-    if (!text) {
-        result.textContent = "Please paste your resume before analyzing.";
-        return;
-    }
+function clearMessage(element) {
+    element.textContent = "";
+    element.hidden = true;
+}
 
-    result.textContent = "Analyzing your resume...";
+function isPdfFile(file) {
+    const hasPdfExtension = file.name.toLowerCase().endsWith(".pdf");
+    const hasValidMimeType = !file.type || file.type === "application/pdf";
+    return hasPdfExtension && hasValidMimeType;
+}
 
-    try {
-        const response = await fetch("/analyze", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                resume_text: text
-            })
-        });
+function showValidationError(message) {
+    showMessage(resumeFileError, message);
+    resumeFileInput.setAttribute("aria-invalid", "true");
+}
 
-        const data = await response.json();
+function clearValidationError() {
+    clearMessage(resumeFileError);
+    resumeFileInput.removeAttribute("aria-invalid");
+}
 
-        if (!response.ok) {
-            throw new Error(data.detail || "Something went wrong.");
+if (resumeUploadForm && resumeFileInput) {
+    resumeFileInput.addEventListener("change", () => {
+        const file = resumeFileInput.files[0];
+
+        clearValidationError();
+        clearMessage(uploadStatus);
+
+        if (!file) {
+            clearMessage(selectedFileName);
+            return;
         }
 
-        result.textContent = data.status === "success"
-            ? `${data.message} Word count: ${data.word_count}`
-            : data.message;
+        showMessage(selectedFileName, `Selected file: ${file.name}`);
 
-    } catch (error) {
-        result.textContent = "Error: " + error.message;
-    }
-});
+        if (!isPdfFile(file)) {
+            showValidationError("Unsupported file type. Please select a PDF (.pdf) file.");
+        }
+    });
+
+    resumeUploadForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const file = resumeFileInput.files[0];
+
+        clearValidationError();
+        clearMessage(uploadStatus);
+
+        if (!file) {
+            showValidationError("Please select a PDF resume before clicking Analyze Resume.");
+            resumeFileInput.focus();
+            return;
+        }
+
+        if (!isPdfFile(file)) {
+            showValidationError("Unsupported file type. Please select a PDF (.pdf) file.");
+            resumeFileInput.focus();
+            return;
+        }
+
+        showMessage(
+            uploadStatus,
+            `${file.name} is ready for analysis. Server upload and analysis will be connected in a later task.`
+        );
+    });
+}
