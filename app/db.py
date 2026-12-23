@@ -26,12 +26,12 @@ def init_db() -> None:
         connection.commit()
 
 
-def save_uploaded_resume(filename: str) -> int:
-    """Insert an uploaded resume metadata record and return its ID."""
+def save_uploaded_resume(filename: str, resume_text: str) -> int:
+    """Insert an uploaded resume with extracted text and return its ID."""
     with closing(get_connection()) as connection:
         cursor = connection.execute(
-            "INSERT INTO resumes (filename, resume_text) VALUES (?, NULL)",
-            (filename,),
+            "INSERT INTO resumes (filename, resume_text) VALUES (?, ?)",
+            (filename, resume_text),
         )
         connection.commit()
         return int(cursor.lastrowid)

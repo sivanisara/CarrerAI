@@ -1,7 +1,11 @@
+import re
+from io import BytesIO
 from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
+from pypdf import PdfReader
+from pypdf.errors import PyPdfError
 
 from app.db import delete_resume_record, save_uploaded_resume
 
@@ -9,6 +13,43 @@ UPLOAD_DIR = Path(__file__).resolve().parent.parent / "uploads"
 MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024
 MAX_FILENAME_LENGTH = 255
 PDF_MAGIC_BYTES = b"%PDF-"
+TECHNICAL_SKILLS = (
+    "Python",
+    "JavaScript",
+    "TypeScript",
+    "Java",
+    "C++",
+    "C#",
+    "SQL",
+    "HTML",
+    "CSS",
+    "React",
+    "Angular",
+    "Vue",
+    "Node.js",
+    "FastAPI",
+    "Django",
+    "Flask",
+    "Git",
+    "Docker",
+    "Kubernetes",
+    "AWS",
+    "Azure",
+    "Google Cloud",
+    "GCP",
+    "MongoDB",
+    "PostgreSQL",
+    "MySQL",
+    "Redis",
+    "Linux",
+    "REST API",
+    "API",
+    "Machine Learning",
+    "TensorFlow",
+    "PyTorch",
+    "Pandas",
+    "NumPy",
+)
 
 router = APIRouter()
 
@@ -108,6 +149,123 @@ def store_pdf_file(resume_id: int, content: bytes) -> Path:
     return destination
 
 
+def extract_resume_text(content: bytes) -> str:
+    """Extract readable text from a PDF or raise a clear processing error."""
+    try:
+        reader = PdfReader(BytesIO(content))
+        if reader.is_encrypted:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Password-protected PDFs are not supported. "
+                       "Please upload an unlocked PDF.",
+            )
+
+        text_parts = []
+        for page in reader.pages:
+            page_text = page.extract_text()
+            if page_text:
+                text_parts.append(page_text)
+    except (PyPdfError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not read this PDF. Please upload a valid, readable PDF.",
+        ) from exc
+
+    resume_text = "\n".join(text_parts).strip()
+    if not resume_text:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No readable text was found in this PDF. "
+                   "Please upload a text-based PDF.",
+        )
+    return resume_text
+
+
+def identify_technical_skills(resume_text: str) -> list[str]:
+    """Return known technical skills found in the resume text."""
+    identified_skills = []
+    for skill in TECHNICAL_SKILLS:
+        pattern = rf"(?<![A-Za-z0-9]){re.escape(skill)}(?![A-Za-z0-9])"
+        if re.search(pattern, resume_text, flags=re.IGNORECASE):
+            identified_skills.append(skill)
+    return identified_skills
+
+
+def extract_section_details(resume_text: str, section_name: str) -> list[str]:
+    """Extract detail lines from an education or project section."""
+    if section_name not in {"education", "projects"}:
+        raise ValueError("Section name must be 'education' or 'projects'.")
+
+    if section_name == "education":
+        section_pattern = re.compile(
+            r"^\s*(?:education|education details)\s*:?\s*(.*)$",
+            flags=re.IGNORECASE,
+        )
+        fallback_pattern = re.compile(
+            r"\b(?:bachelor|master|b\.?tech|m\.?tech|b\.?sc|m\.?sc|"
+            r"b\.?e|m\.?e|university|college|degree|diploma)\b",
+            flags=re.IGNORECASE,
+        )
+    else:
+        section_pattern = re.compile(
+            r"^\s*(?:projects?|project details|academic projects)\s*:?\s*(.*)$",
+            flags=re.IGNORECASE,
+        )
+        fallback_pattern = re.compile(
+            r"\b(?:project|developed|built|created)\b",
+            flags=re.IGNORECASE,
+        )
+
+    next_section_pattern = re.compile(
+        r"^\s*(?:education|education details|technical skills|skills|"
+        r"projects?|project details|academic projects|experience|"
+        r"work experience|professional experience|work history|"
+        r"employment history|certifications?|summary|objective|achievements?)"
+        r"\s*:?\s*.*$",
+        flags=re.IGNORECASE,
+    )
+    lines = resume_text.splitlines()
+    details = []
+    in_section = False
+
+    for line in lines:
+        clean_line = line.strip()
+        if not clean_line:
+            continue
+
+        section_match = section_pattern.match(clean_line)
+        if section_match:
+            in_section = True
+            section_text = section_match.group(1).strip()
+            if section_text:
+                details.append(section_text)
+            continue
+
+        if in_section and next_section_pattern.match(clean_line):
+            break
+
+        if in_section:
+            details.append(clean_line)
+
+    if details:
+        return details
+
+    return [
+        line.strip()
+        for line in lines
+        if line.strip() and fallback_pattern.search(line)
+    ]
+
+
+def identify_resume_information(resume_text: str) -> dict:
+    """Identify basic technical skills, education and project details."""
+    return {
+        "technical_skills": identify_technical_skills(resume_text),
+        "education_details": extract_section_details(resume_text, "education"),
+        "project_details": extract_section_details(resume_text, "projects"),
+    }
+
+
 def analyze_resume(resume_text: str) -> dict:
     """Validate non-empty resume text and return a basic word count."""
     if not resume_text.strip():
@@ -144,7 +302,8 @@ async def upload_resume(resume: UploadFile = File(...)) -> UploadResponse:
     finally:
         await resume.close()
 
-    resume_id = save_uploaded_resume(filename)
+    resume_text = extract_resume_text(content)
+    resume_id = save_uploaded_resume(filename, resume_text)
 
     try:
         store_pdf_file(resume_id, content)

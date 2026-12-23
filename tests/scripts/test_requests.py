@@ -1,8 +1,58 @@
 from contextlib import closing
+from io import BytesIO
 
 import pytest
+from fastapi import HTTPException
+from pypdf import PdfWriter
+from pypdf.errors import LimitReachedError
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app import db, office
+
+
+def create_pdf(text="", password=None):
+    """Generate a valid PDF containing the supplied text."""
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=612, height=792)
+    stream = DecodedStreamObject()
+
+    if text:
+        commands = ["BT", "/F1 12 Tf", "72 720 Td"]
+        for line in text.splitlines():
+            escaped = line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+            commands.append(f"({escaped}) Tj")
+            commands.append("0 -18 Td")
+        commands.append("ET")
+        stream.set_data((" ".join(commands)).encode("ascii"))
+    else:
+        stream.set_data(b"")
+
+    page.replace_contents(stream)
+    font = DictionaryObject({
+        NameObject("/Type"): NameObject("/Font"),
+        NameObject("/Subtype"): NameObject("/Type1"),
+        NameObject("/BaseFont"): NameObject("/Helvetica"),
+    })
+    page[NameObject("/Resources")] = DictionaryObject({
+        NameObject("/Font"): DictionaryObject({
+            NameObject("/F1"): font,
+        }),
+    })
+
+    if password:
+        writer.encrypt(password)
+
+    output = BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
+def assert_no_resume_artifacts():
+    """Verify rejected PDFs created neither database nor upload artifacts."""
+    with closing(db.get_connection()) as connection:
+        count = connection.execute("SELECT COUNT(*) FROM resumes").fetchone()[0]
+    assert count == 0
+    assert not office.UPLOAD_DIR.exists() or not any(office.UPLOAD_DIR.iterdir())
 
 
 def test_home_page(client):
@@ -61,7 +111,12 @@ def test_analyze_resume_too_long(client):
 
 def test_upload_valid_pdf(client):
     """Verify a valid PDF is accepted, stored safely, and recorded in SQLite."""
-    pdf_bytes = b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF"
+    resume_text = (
+        "Technical Skills\nPython SQL\n"
+        "Education\nB.Tech in Computer Science, Example University\n"
+        "Projects\nResume Analyzer - Python and SQL"
+    )
+    pdf_bytes = create_pdf(resume_text)
     response = client.post(
         "/api/resume/upload",
         files={"resume": ("student_resume.pdf", pdf_bytes, "application/pdf")},
@@ -73,6 +128,13 @@ def test_upload_valid_pdf(client):
     assert data["filename"] == "student_resume.pdf"
     assert data["size_bytes"] == len(pdf_bytes)
     assert isinstance(data["resume_id"], int)
+    assert set(data) == {
+        "status",
+        "message",
+        "resume_id",
+        "filename",
+        "size_bytes",
+    }
 
     stored_path = office.UPLOAD_DIR / f"{data['resume_id']}.pdf"
     assert stored_path.exists()
@@ -85,7 +147,62 @@ def test_upload_valid_pdf(client):
         ).fetchone()
     assert row is not None
     assert row["filename"] == "student_resume.pdf"
-    assert row["resume_text"] is None
+    assert row["resume_text"] == resume_text
+
+
+def test_identify_resume_information():
+    """Verify basic skills, education and project details are identified directly."""
+    resume_text = (
+        "Technical Skills\nPython SQL\n"
+        "Education\nB.Tech in Computer Science, Example University\n"
+        "Projects\nResume Analyzer - Python and SQL"
+    )
+
+    assert office.identify_technical_skills(resume_text) == ["Python", "SQL"]
+    assert office.extract_section_details(resume_text, "education") == [
+        "B.Tech in Computer Science, Example University"
+    ]
+    assert office.extract_section_details(resume_text, "projects") == [
+        "Resume Analyzer - Python and SQL"
+    ]
+    assert office.identify_resume_information(resume_text) == {
+        "technical_skills": ["Python", "SQL"],
+        "education_details": [
+            "B.Tech in Computer Science, Example University"
+        ],
+        "project_details": ["Resume Analyzer - Python and SQL"],
+    }
+
+
+def test_extract_resume_text_handles_limit_reached_error(monkeypatch):
+    """Verify pypdf limit errors become controlled HTTP 400 responses."""
+    def fail_pdf_read(_content):
+        raise LimitReachedError("Malformed PDF loop")
+
+    monkeypatch.setattr(office, "PdfReader", fail_pdf_read)
+
+    with pytest.raises(HTTPException) as exc_info:
+        office.extract_resume_text(b"%PDF-1.4")
+
+    assert exc_info.value.status_code == 400
+    assert "could not read" in exc_info.value.detail.lower()
+
+
+def test_extract_section_details_validates_section_name():
+    """Verify unsupported section names are rejected."""
+    with pytest.raises(ValueError):
+        office.extract_section_details("Education\nB.Tech", "invalid")
+
+
+@pytest.mark.parametrize(
+    "heading",
+    ["Professional Experience", "Work History", "Employment History"],
+)
+def test_extract_section_details_stops_at_experience_heading(heading):
+    """Verify common experience headings end education details."""
+    resume_text = f"Education\nB.Tech\n{heading}\nSoftware Engineer"
+
+    assert office.extract_section_details(resume_text, "education") == ["B.Tech"]
 
 
 def test_upload_missing_file_returns_422(client):
@@ -134,6 +251,47 @@ def test_upload_spoofed_pdf_magic_bytes_returns_400(client):
     assert "invalid pdf" in response.json()["detail"].lower()
 
 
+def test_upload_corrupted_pdf_returns_400(client):
+    """Verify a PDF with a valid header but unreadable structure is rejected."""
+    response = client.post(
+        "/api/resume/upload",
+        files={"resume": ("corrupted.pdf", b"%PDF-1.4\n%%EOF", "application/pdf")},
+    )
+
+    assert response.status_code == 400
+    assert "could not read" in response.json()["detail"].lower()
+
+    with closing(db.get_connection()) as connection:
+        count = connection.execute("SELECT COUNT(*) FROM resumes").fetchone()[0]
+    assert count == 0
+
+
+def test_upload_password_protected_pdf_returns_400(client):
+    """Verify password-protected PDFs are rejected without attempting decryption."""
+    pdf_bytes = create_pdf("Python developer", password="secret")
+    response = client.post(
+        "/api/resume/upload",
+        files={"resume": ("protected.pdf", pdf_bytes, "application/pdf")},
+    )
+
+    assert response.status_code == 400
+    assert "password-protected" in response.json()["detail"].lower()
+    assert_no_resume_artifacts()
+
+
+def test_upload_text_empty_pdf_returns_400(client):
+    """Verify a valid PDF without extractable text is rejected."""
+    pdf_bytes = create_pdf()
+    response = client.post(
+        "/api/resume/upload",
+        files={"resume": ("empty_text.pdf", pdf_bytes, "application/pdf")},
+    )
+
+    assert response.status_code == 400
+    assert "no readable text" in response.json()["detail"].lower()
+    assert_no_resume_artifacts()
+
+
 def test_upload_oversized_pdf_returns_413(client):
     """Verify PDF files larger than 5 MB are rejected with HTTP 413."""
     oversized_bytes = b"%PDF-" + (b"0" * office.MAX_FILE_SIZE_BYTES)
@@ -154,7 +312,7 @@ def test_upload_oversized_pdf_returns_413(client):
 )
 def test_upload_sanitizes_path_traversal_filename(client, raw_name, expected_name):
     """Verify traversal paths are stripped and files stay inside UPLOAD_DIR."""
-    pdf_bytes = b"%PDF-1.4\n%%EOF"
+    pdf_bytes = create_pdf("Python developer")
     response = client.post(
         "/api/resume/upload",
         files={"resume": (raw_name, pdf_bytes, "application/pdf")},
@@ -173,7 +331,7 @@ def test_upload_rolls_back_db_record_on_storage_failure(client, monkeypatch):
         raise OSError("Simulated disk write failure")
 
     monkeypatch.setattr(office, "store_pdf_file", fail_store)
-    pdf_bytes = b"%PDF-1.4\n%%EOF"
+    pdf_bytes = create_pdf("Python developer")
     response = client.post(
         "/api/resume/upload",
         files={"resume": ("rollback.pdf", pdf_bytes, "application/pdf")},
