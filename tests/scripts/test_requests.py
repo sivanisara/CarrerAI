@@ -348,7 +348,6 @@ def test_upload_rolls_back_db_record_on_storage_failure(client, monkeypatch):
 @pytest.mark.parametrize(
     ("method", "path"),
     [
-        ("POST", "/api/resume/analyze"),
         ("GET", "/api/resume/history"),
         ("GET", "/api/career/recommendations"),
         ("GET", "/api/career/skill-gaps"),
@@ -356,7 +355,127 @@ def test_upload_rolls_back_db_record_on_storage_failure(client, monkeypatch):
     ],
 )
 def test_planned_api_routes_return_501(client, method, path):
-    """Verify the five remaining DESIGN.md API routes return HTTP 501 stubs."""
+    """Verify the four remaining DESIGN.md API routes return HTTP 501 stubs."""
     response = client.request(method, path)
     assert response.status_code == 501
     assert "not implemented yet" in response.json()["detail"].lower()
+
+def upload_resume_for_analysis(client):
+    """Upload a sample resume and return its ID."""
+    pdf_bytes = create_pdf(
+        "Technical Skills\nPython SQL\n"
+        "Education\nB.Tech Computer Science\n"
+        "Projects\nResume Analyzer"
+    )
+
+    response = client.post(
+        "/api/resume/upload",
+        files={
+            "resume": (
+                "analysis_resume.pdf",
+                pdf_bytes,
+                "application/pdf",
+            )
+        },
+    )
+
+    assert response.status_code == 201
+    return response.json()["resume_id"]
+
+
+def test_analyze_uploaded_resume_success(client, monkeypatch):
+    """Verify uploaded resume receives structured AI analysis."""
+    resume_id = upload_resume_for_analysis(client)
+
+    expected_analysis = {
+        "overall_score": 85,
+        "score_breakdown": {
+            "technical_skills": 90,
+            "projects": 85,
+            "education": 80,
+            "experience": 75,
+            "structure": 95,
+        },
+        "strengths": ["Python and SQL skills are listed."],
+        "improvement_areas": ["Add more project details."],
+    }
+
+    def fake_analysis(resume_text):
+        assert "Python" in resume_text
+        return expected_analysis
+
+    monkeypatch.setattr(
+        office.ai,
+        "analyze_resume_with_groq",
+        fake_analysis,
+    )
+
+    response = client.post(
+        "/api/resume/analyze",
+        json={"resume_id": resume_id},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "success",
+        "message": "Resume analyzed successfully.",
+        "resume_id": resume_id,
+        **expected_analysis,
+    }
+
+
+def test_analyze_uploaded_resume_not_found(client):
+    """Verify an unknown resume ID returns HTTP 404."""
+    response = client.post(
+        "/api/resume/analyze",
+        json={"resume_id": 999},
+    )
+
+    assert response.status_code == 404
+    assert "resume not found" in response.json()["detail"].lower()
+
+
+@pytest.mark.parametrize("resume_id", [0, -1])
+def test_analyze_uploaded_resume_invalid_id(client, resume_id):
+    """Verify invalid resume IDs return HTTP 422."""
+    response = client.post(
+        "/api/resume/analyze",
+        json={"resume_id": resume_id},
+    )
+
+    assert response.status_code == 422
+
+
+def test_analyze_uploaded_resume_missing_id(client):
+    """Verify a missing resume ID returns HTTP 422."""
+    response = client.post(
+        "/api/resume/analyze",
+        json={},
+    )
+
+    assert response.status_code == 422
+
+
+def test_analyze_uploaded_resume_ai_failure(client, monkeypatch):
+    """Verify AI errors return a controlled HTTP 502 response."""
+    resume_id = upload_resume_for_analysis(client)
+
+    def fail_analysis(_resume_text):
+        raise office.ai.ResumeAnalysisError("Private internal error")
+
+    monkeypatch.setattr(
+        office.ai,
+        "analyze_resume_with_groq",
+        fail_analysis,
+    )
+
+    response = client.post(
+        "/api/resume/analyze",
+        json={"resume_id": resume_id},
+    )
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == (
+        "Resume analysis failed. Please try again later."
+    )
+    assert "Private internal error" not in response.text

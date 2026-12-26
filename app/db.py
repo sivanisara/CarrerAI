@@ -1,3 +1,4 @@
+
 from contextlib import closing
 import sqlite3
 from pathlib import Path
@@ -35,6 +36,20 @@ def save_uploaded_resume(filename: str, resume_text: str) -> int:
         )
         connection.commit()
         return int(cursor.lastrowid)
+
+
+def get_uploaded_resume_text(resume_id: int) -> str | None:
+    """Retrieve extracted resume text by its ID."""
+    with closing(get_connection()) as connection:
+        row = connection.execute(
+            "SELECT resume_text FROM resumes WHERE id = ?",
+            (resume_id,),
+        ).fetchone()
+
+    if row is None:
+        return None
+
+    return row["resume_text"]
 
 
 def delete_resume_record(resume_id: int) -> None:
